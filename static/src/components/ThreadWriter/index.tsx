@@ -34,11 +34,7 @@ import { UserContext } from "../../contexts/user";
 import { useLoader } from "../../hooks/useLoader";
 import { useSelections } from "../../hooks/useSelections";
 import { useToaster } from "../../hooks/useToaster";
-import {
-  AlertCommandType,
-  type AlertFunctionCall,
-  AlertToastType,
-} from "../../types/AlertToasts";
+import { AlertToastType } from "../../types/AlertToasts";
 import {
   type Association,
   AssociationType,
@@ -256,28 +252,13 @@ export const ThreadWriter = () => {
         return data;
       } catch (error) {
         logger.error("Error saving associations:", error);
-        if (axios.isAxiosError(error) && error.response?.status === 402) {
-          const subscribeFunc: AlertFunctionCall = {
-            type: AlertCommandType.subscribe,
-            text: "subscribe",
-          };
-          setAlertState({
-            title: "Insufficient subscription",
-            message: "Free accounts are limited to 10 associations per story.",
-            open: true,
-            severity: AlertToastType.warning,
-            timeout: null,
-            callback: subscribeFunc,
-          });
-        } else {
-          setAlertState({
-            title: "Error saving association",
-            message:
-              "There was an error saving your association. Please try again later.",
-            severity: AlertToastType.error,
-            open: true,
-          });
-        }
+        setAlertState({
+          title: "Error saving association",
+          message:
+            "There was an error saving your association. Please try again later.",
+          severity: AlertToastType.error,
+          open: true,
+        });
       } finally {
         hideLoader();
       }

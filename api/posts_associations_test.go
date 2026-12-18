@@ -74,48 +74,7 @@ func TestCreateAssociationsEndpoint_Success(t *testing.T) {
 	}
 }
 
-func TestCreateAssociationsEndpoint_NonSubscriberLimitReached(t *testing.T) {
-	// Create max number of associations for non-subscriber
-	existingAssocs := make([]*models.SimplifiedAssociation, models.MaxFreeAssociationsPerStory)
-	for i := range models.MaxFreeAssociationsPerStory {
-		existingAssocs[i] = &models.SimplifiedAssociation{
-			ID:   string(rune('a' + i)),
-			Name: "Character " + string(rune('A'+i)),
-		}
-	}
-
-	mockDAO := daos.NewMockDAO()
-	mockDAO.MockGetStoryOrSeriesAssociationThumbnails = func(_, _ string) ([]*models.SimplifiedAssociation, error) {
-		return existingAssocs, nil
-	}
-
-	associations := []*models.Association{
-		{ID: "new1", Name: "New Character", Type: "character"},
-	}
-	body, _ := json.Marshal(associations)
-
-	req := httptest.NewRequest(http.MethodPost, "/api/story/story123/associations", bytes.NewReader(body))
-	req = mux.SetURLVars(req, map[string]string{"storyID": "story123"})
-	req = req.WithContext(context.WithValue(req.Context(), ctxkey.DAO, mockDAO))
-	req = req.WithContext(context.WithValue(req.Context(), ctxkey.Subscriber, false))
-	req = AddSessionCookieToRequest(req, "test@example.com")
-
-	w := httptest.NewRecorder()
-
-	CreateAssociationsEndpoint(w, req)
-
-	if w.Code != http.StatusPaymentRequired {
-		t.Errorf("Expected status PaymentRequired, got %d", w.Code)
-	}
-
-	var response map[string]string
-	json.NewDecoder(w.Body).Decode(&response)
-	if response["error"] != "insufficient subscription" {
-		t.Errorf("Expected insufficient subscription error, got: %s", response["error"])
-	}
-}
-
-func TestCreateAssociationsEndpoint_SubscriberNoLimit(t *testing.T) {
+func TestCreateAssociationsEndpoint_NonSubscriber(t *testing.T) {
 	mockDAO := daos.NewMockDAO()
 	mockDAO.MockIsStoryInASeries = func(_ string, _ string) (string, error) {
 		return "", nil
@@ -132,7 +91,7 @@ func TestCreateAssociationsEndpoint_SubscriberNoLimit(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/story/story123/associations", bytes.NewReader(body))
 	req = mux.SetURLVars(req, map[string]string{"storyID": "story123"})
 	req = req.WithContext(context.WithValue(req.Context(), ctxkey.DAO, mockDAO))
-	req = req.WithContext(context.WithValue(req.Context(), ctxkey.Subscriber, true))
+	req = req.WithContext(context.WithValue(req.Context(), ctxkey.Subscriber, false))
 	req = AddSessionCookieToRequest(req, "test@example.com")
 
 	w := httptest.NewRecorder()
@@ -198,32 +157,6 @@ func TestCreateAssociationsEndpoint_NoDAO(t *testing.T) {
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("Expected status InternalServerError, got %d", w.Code)
-	}
-}
-
-func TestCreateAssociationsEndpoint_NoSubscriberContext(t *testing.T) {
-	mockDAO := daos.NewMockDAO()
-
-	associations := []*models.Association{{ID: "assoc1", Name: "Character 1"}}
-	body, _ := json.Marshal(associations)
-
-	req := httptest.NewRequest(http.MethodPost, "/api/story/story123/associations", bytes.NewReader(body))
-	req = mux.SetURLVars(req, map[string]string{"storyID": "story123"})
-	req = req.WithContext(context.WithValue(req.Context(), ctxkey.DAO, mockDAO))
-	req = AddSessionCookieToRequest(req, "test@example.com")
-
-	w := httptest.NewRecorder()
-
-	CreateAssociationsEndpoint(w, req)
-
-	if w.Code != http.StatusInternalServerError {
-		t.Errorf("Expected status InternalServerError, got %d", w.Code)
-	}
-
-	var response map[string]string
-	json.NewDecoder(w.Body).Decode(&response)
-	if response["error"] != "unable to parse or retrieve subscriber key from context" {
-		t.Errorf("Expected subscriber context error, got: %s", response["error"])
 	}
 }
 

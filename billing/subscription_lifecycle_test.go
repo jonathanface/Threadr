@@ -75,16 +75,6 @@ func TestApplySubscriptionTransition(t *testing.T) {
 			return nil
 		}
 		var (
-			suspendMu       sync.Mutex
-			suspendedEmails []string
-		)
-		dao.MockSuspendExcessAssociations = func(email string) error {
-			suspendMu.Lock()
-			suspendedEmails = append(suspendedEmails, email)
-			suspendMu.Unlock()
-			return nil
-		}
-		var (
 			alertMu sync.Mutex
 			alerts  []models.Alert
 		)
@@ -131,23 +121,6 @@ func TestApplySubscriptionTransition(t *testing.T) {
 		}
 		if alerts[0].Subject != "Subscription Expired" {
 			t.Errorf("alert Subject: got %q, want %q", alerts[0].Subject, "Subscription Expired")
-		}
-
-		// SuspendExcessAssociations should have been invoked for this user.
-		suspendDeadline := time.Now().Add(time.Second)
-		for time.Now().Before(suspendDeadline) {
-			suspendMu.Lock()
-			done := len(suspendedEmails) == 1
-			suspendMu.Unlock()
-			if done {
-				break
-			}
-			time.Sleep(5 * time.Millisecond)
-		}
-		suspendMu.Lock()
-		defer suspendMu.Unlock()
-		if len(suspendedEmails) != 1 || suspendedEmails[0] != "a@x.com" {
-			t.Errorf("SuspendExcessAssociations: got %v, want [a@x.com]", suspendedEmails)
 		}
 	})
 

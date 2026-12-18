@@ -18,12 +18,11 @@ import (
 
 func CreateAssociationsEndpoint(w http.ResponseWriter, r *http.Request) {
 	var (
-		email        string
-		err          error
-		storyID      string
-		dao          daos.DaoInterface
-		ok           bool
-		isSubscriber bool
+		email   string
+		err     error
+		storyID string
+		dao     daos.DaoInterface
+		ok      bool
 	)
 	if email, err = getUserEmail(r); err != nil {
 		logger.Error("Internal error", "error", err)
@@ -42,39 +41,6 @@ func CreateAssociationsEndpoint(w http.ResponseWriter, r *http.Request) {
 	if dao, ok = r.Context().Value(ctxkey.DAO).(daos.DaoInterface); !ok {
 		RespondWithError(w, http.StatusInternalServerError, "unable to parse or retrieve dao from context")
 		return
-	}
-
-	if isSubscriber, ok = r.Context().Value(ctxkey.Subscriber).(bool); !ok {
-		RespondWithError(w, http.StatusInternalServerError, "unable to parse or retrieve subscriber key from context")
-		return
-	}
-
-	if !isSubscriber {
-		existingAssoc, err := dao.GetStoryOrSeriesAssociationThumbnails(r.Context(), email, storyID) //nolint:govet
-		if err != nil {
-			opErr := &smithy.OperationError{}
-			if errors.As(err, &opErr) {
-				awsResponse := processAWSError(opErr)
-				if awsResponse.Code == 0 {
-					logger.Error("Internal error", "error", err)
-					RespondWithError(w, http.StatusInternalServerError, "An internal error occurred")
-					return
-				}
-				RespondWithError(w, awsResponse.Code, awsResponse.Message)
-				return
-			}
-			logger.Error("Internal error", "error", err)
-			RespondWithError(w, http.StatusInternalServerError, "An internal error occurred")
-			return
-		}
-		// Count only visible (non-suspended) associations against the cap so a
-		// lapsed user who already has suspended excess can't be tricked into
-		// the wrong count.
-		visible := FilterSuspendedAssociations(existingAssoc)
-		if len(visible) >= models.MaxFreeAssociationsPerStory {
-			RespondWithError(w, http.StatusPaymentRequired, "insufficient subscription")
-			return
-		}
 	}
 
 	decoder := json.NewDecoder(r.Body)
