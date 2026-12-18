@@ -260,8 +260,8 @@ export const AccountSubscriptionPage = () => {
               mb: 2,
             }}
           >
-            Get unlimited documents, unlimited associations, and export your
-            stories to multiple formats.
+            Get unlimited documents and export your stories to multiple
+            formats.
           </Typography>
         )}
 

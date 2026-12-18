@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import React from "react";
+import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import "@testing-library/jest-dom";
+import React from "react";
 import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SubscribePage } from "../Subscribe";
 
@@ -43,9 +43,9 @@ describe("<SubscribePage />", () => {
     renderWithRouter(<SubscribePage />);
 
     const features = [
-      /unlimited documents/i,
-      /unlimited associations/i,
+      /document sharing/i,
       /export to other formats/i,
+      /multiple drafts per story/i,
       /cancel anytime/i,
     ];
 

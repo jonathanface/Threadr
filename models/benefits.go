@@ -16,18 +16,11 @@ type SubscriberBenefit struct {
 //     "subscribe to unlock X" prompt
 //   - audit logs / metrics that want to slice by gated feature
 const (
-	BenefitAssociations    = "associations"
 	BenefitExport          = "export"
 	BenefitShare           = "share"
 	BenefitDrafts          = "drafts"
 	BenefitPrioritySupport = "priority_support"
 )
-
-// MaxFreeAssociationsPerStory is the per-story (or per-series) cap on
-// associations for non-subscribers. Subscribers have no cap. This number is
-// the source of truth — handler code should reference it instead of
-// hard-coding 10.
-const MaxFreeAssociationsPerStory = 10
 
 // SubscriberBenefits is the ordered, authoritative list of features that
 // require a subscription. Display surfaces (welcome email, /subscribe page,
@@ -35,12 +28,6 @@ const MaxFreeAssociationsPerStory = 10
 //
 //nolint:gochecknoglobals // Authoritative canonical list — read by handlers, alerts, and the welcome email.
 var SubscriberBenefits = []SubscriberBenefit{
-	{
-		ID:    BenefitAssociations,
-		Title: "Unlimited associations",
-		Description: "Track every character, setting, and event across your stories without limit. " +
-			"Free accounts can create up to 10 associations per story or series.",
-	},
 	{
 		ID:          BenefitExport,
 		Title:       "Manuscript export",

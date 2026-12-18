@@ -74,15 +74,18 @@ func TestApplySubscriptionTransition(t *testing.T) {
 			t.Fatalf("stories should not be soft-deleted on subscription lapse (got %q)", storyID)
 			return nil
 		}
-		var (
-			suspendMu       sync.Mutex
-			suspendedEmails []string
-		)
-		dao.MockSuspendExcessAssociations = func(email string) error {
-			suspendMu.Lock()
-			suspendedEmails = append(suspendedEmails, email)
-			suspendMu.Unlock()
+		// Association cap was removed — nothing should touch associations on lapse.
+		dao.MockWriteAssociations = func(_, storyID string, _ []*models.Association) error {
+			t.Fatalf("associations should not be written on subscription lapse (got story %q)", storyID)
 			return nil
+		}
+		dao.MockDeleteAssociations = func(_, storyID string, _ []*models.Association) error {
+			t.Fatalf("associations should not be deleted on subscription lapse (got story %q)", storyID)
+			return nil
+		}
+		dao.MockEditAssociation = func(_, storyID string, _ models.Association) (*models.Association, error) {
+			t.Fatalf("associations should not be edited on subscription lapse (got story %q)", storyID)
+			return nil, nil //nolint:nilnil
 		}
 		var (
 			alertMu sync.Mutex
@@ -131,23 +134,6 @@ func TestApplySubscriptionTransition(t *testing.T) {
 		}
 		if alerts[0].Subject != "Subscription Expired" {
 			t.Errorf("alert Subject: got %q, want %q", alerts[0].Subject, "Subscription Expired")
-		}
-
-		// SuspendExcessAssociations should have been invoked for this user.
-		suspendDeadline := time.Now().Add(time.Second)
-		for time.Now().Before(suspendDeadline) {
-			suspendMu.Lock()
-			done := len(suspendedEmails) == 1
-			suspendMu.Unlock()
-			if done {
-				break
-			}
-			time.Sleep(5 * time.Millisecond)
-		}
-		suspendMu.Lock()
-		defer suspendMu.Unlock()
-		if len(suspendedEmails) != 1 || suspendedEmails[0] != "a@x.com" {
-			t.Errorf("SuspendExcessAssociations: got %v, want [a@x.com]", suspendedEmails)
 		}
 	})
 

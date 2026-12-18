@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	ctxkey "Threadr/ctxkeys"
-	"Threadr/models"
 )
 
 // RequireSubscriber gates a handler on the request user's subscription
@@ -30,18 +29,4 @@ func RequireSubscriber(w http.ResponseWriter, r *http.Request, benefit string) b
 		return false
 	}
 	return true
-}
-
-// FilterSuspendedAssociations returns the non-suspended entries of in.
-// Non-subscriber read paths (the thumbnail GET and the cap check on writes)
-// call this so a user who lapsed sees exactly cap-many associations per
-// story while the rest stay safely on disk awaiting resubscribe.
-func FilterSuspendedAssociations(in []*models.SimplifiedAssociation) []*models.SimplifiedAssociation {
-	out := make([]*models.SimplifiedAssociation, 0, len(in))
-	for _, a := range in {
-		if a != nil && a.SuspendedAt == 0 {
-			out = append(out, a)
-		}
-	}
-	return out
 }

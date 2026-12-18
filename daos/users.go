@@ -527,11 +527,7 @@ func (d *DAO) applySubscriberSideEffects(
 		if err != nil {
 			return err
 		}
-		wasSuspendedAssoc, err := d.HasSuspendedAssociations(ctx, user.Email)
-		if err != nil {
-			return err
-		}
-		if wasSuspendedStories || wasSuspendedAssoc {
+		if wasSuspendedStories {
 			d.kickoffRestoreAsync(user.Email)
 			user.NotifyRestored = true
 		}
@@ -540,26 +536,15 @@ func (d *DAO) applySubscriberSideEffects(
 }
 
 // applySubscriptionExpired handles the active→expired transition. Stories
-// stay accessible — only the per-story associations cap, export, and share
-// are gated. Marks the notify flag, kicks off background suspension of
-// excess associations, zeroes out the subscription end date, and persists
-// both records.
+// stay accessible — export, share, and drafts are gated by the subscriber
+// flag. Marks the notify flag, zeroes out the subscription end date, and
+// persists both records.
 func (d *DAO) applySubscriptionExpired(
 	ctx context.Context,
 	user *models.UserInfo,
 	sub *models.Subscription,
 ) error {
 	user.NotifyExpired = true
-
-	// Suspend cap-excess associations in the background so a slow scan
-	// doesn't stall the login flow that discovered this expiry.
-	go func(email string) {
-		bgCtx := context.WithoutCancel(ctx)
-		if err := d.SuspendExcessAssociations(bgCtx, email); err != nil {
-			logger.Warn("background SuspendExcessAssociations failed",
-				"email", email, "error", err)
-		}
-	}(user.Email)
 
 	sub.CurrentSubscriptionEnd = time.Now()
 	if err := d.UpdateSubscription(ctx, *sub); err != nil {

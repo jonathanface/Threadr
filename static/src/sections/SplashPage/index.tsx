@@ -195,17 +195,17 @@ export const SplashPage = () => {
           <div className={styles.faqItem}>
             <h3>What's free?</h3>
             <p>
-              Unlimited stories with up to 10 story elements (characters,
-              places, events) each. No time limit, no credit card. Sharing
-              with readers and document export are Pro features.
+              Unlimited stories and unlimited story elements (characters,
+              places, events). No time limit, no credit card. Sharing with
+              readers and document export are Pro features.
             </p>
           </div>
           <div className={styles.faqItem}>
             <h3>What does Pro add?</h3>
             <p>
-              Unlimited story elements per story, document export (PDF, DOCX,
-              EPUB), sharing with beta readers, and priority support.
-              $10/month, cancel anytime.
+              Document export (PDF, DOCX, EPUB), sharing with beta readers,
+              multiple drafts per story, and priority support. $10/month,
+              cancel anytime.
             </p>
           </div>
           <div className={styles.faqItem}>

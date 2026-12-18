@@ -264,3 +264,51 @@ func TestAllAssociationThumbnailsByStoryEndPoint_DAOError(t *testing.T) {
 		t.Errorf("Expected status 500, got %d", rr.Code)
 	}
 }
+
+// Both subscriber and non-subscriber reads should return every association —
+// there is no server-side filter anymore. Guards against reintroduction of a
+// per-story association cap or a suspended-row filter on reads.
+func TestAllAssociationThumbnailsByStoryEndPoint_SubscriberBranching(t *testing.T) {
+	cases := []struct {
+		name         string
+		isSubscriber bool
+	}{
+		{name: "subscriber", isSubscriber: true},
+		{name: "non_subscriber", isSubscriber: false},
+	}
+
+	assocs := []*models.SimplifiedAssociation{
+		{ID: "a1", Name: "Alice"},
+		{ID: "a2", Name: "Bob"},
+		{ID: "a3", Name: "Carol"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mockDAO := daos.NewMockDAO()
+			mockDAO.MockGetStoryOrSeriesAssociationThumbnails = func(_, _ string) ([]*models.SimplifiedAssociation, error) {
+				return assocs, nil
+			}
+
+			req := createTestRequestWithSession("GET", "/story/story123/associations/thumbnails", nil)
+			req = mux.SetURLVars(req, map[string]string{"storyID": "story123"})
+			req = req.WithContext(context.WithValue(req.Context(), ctxkey.DAO, mockDAO))
+			req = req.WithContext(context.WithValue(req.Context(), ctxkey.Subscriber, tc.isSubscriber))
+
+			rr := httptest.NewRecorder()
+			AllAssociationThumbnailsByStoryEndPoint(rr, req)
+
+			if rr.Code != http.StatusOK {
+				t.Fatalf("Expected 200, got %d. Body: %s", rr.Code, rr.Body.String())
+			}
+
+			var got []*models.SimplifiedAssociation
+			if err := json.NewDecoder(rr.Body).Decode(&got); err != nil {
+				t.Fatalf("decode response: %v", err)
+			}
+			if len(got) != len(assocs) {
+				t.Errorf("Expected %d associations, got %d", len(assocs), len(got))
+			}
+		})
+	}
+}
