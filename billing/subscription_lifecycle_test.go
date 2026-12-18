@@ -74,6 +74,19 @@ func TestApplySubscriptionTransition(t *testing.T) {
 			t.Fatalf("stories should not be soft-deleted on subscription lapse (got %q)", storyID)
 			return nil
 		}
+		// Association cap was removed — nothing should touch associations on lapse.
+		dao.MockWriteAssociations = func(_, storyID string, _ []*models.Association) error {
+			t.Fatalf("associations should not be written on subscription lapse (got story %q)", storyID)
+			return nil
+		}
+		dao.MockDeleteAssociations = func(_, storyID string, _ []*models.Association) error {
+			t.Fatalf("associations should not be deleted on subscription lapse (got story %q)", storyID)
+			return nil
+		}
+		dao.MockEditAssociation = func(_, storyID string, _ models.Association) (*models.Association, error) {
+			t.Fatalf("associations should not be edited on subscription lapse (got story %q)", storyID)
+			return nil, nil //nolint:nilnil
+		}
 		var (
 			alertMu sync.Mutex
 			alerts  []models.Alert

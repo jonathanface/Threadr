@@ -43,8 +43,9 @@ describe("<SubscribePage />", () => {
     renderWithRouter(<SubscribePage />);
 
     const features = [
-      /documents sharing/i,
+      /document sharing/i,
       /export to other formats/i,
+      /multiple drafts per story/i,
       /cancel anytime/i,
     ];
 

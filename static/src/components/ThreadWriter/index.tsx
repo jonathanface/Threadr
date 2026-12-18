@@ -68,6 +68,7 @@ import { useEditorCommands } from "./hooks/useEditorCommands";
 import { useEditorStateUpdater } from "./hooks/useEditorStateUpdater";
 import { useFetchStoryBlocks } from "./hooks/useFetchStoryBlocks";
 import { useMobileCursorAdjustment } from "./hooks/useMobileCursorAdjustment";
+import { useSaveAssociations } from "./hooks/useSaveAssociations";
 import { useSaveErrorAlert } from "../../hooks/useSaveErrorAlert";
 import { AssociationDecoratorPlugin } from "./plugins/AssociationDecoratorPlugin";
 import DocumentClickPlugin, {
@@ -233,38 +234,7 @@ export const ThreadWriter = () => {
     });
   }, [resetContextMenu]);
 
-  const saveAssociationsToServer = useCallback(
-    async (associationsToSave: SimplifiedAssociation[]) => {
-      if (!story?.story_id) return;
-      try {
-        showLoader();
-
-        const { data } = await api.post(
-          `/stories/${story.story_id}/associations`,
-          associationsToSave,
-          {
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        return data;
-      } catch (error) {
-        logger.error("Error saving associations:", error);
-        setAlertState({
-          title: "Error saving association",
-          message:
-            "There was an error saving your association. Please try again later.",
-          severity: AlertToastType.error,
-          open: true,
-        });
-      } finally {
-        hideLoader();
-      }
-    },
-    [story?.story_id, showLoader, hideLoader, setAlertState],
-  );
+  const saveAssociationsToServer = useSaveAssociations(story?.story_id);
 
   const handleMenuItemClick = useCallback(
     async (_event: React.MouseEvent, type: AssociationType) => {

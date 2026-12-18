@@ -103,6 +103,49 @@ func TestCreateAssociationsEndpoint_NonSubscriber(t *testing.T) {
 	}
 }
 
+// Guards against reintroduction of a per-story association cap on free
+// users. Builds a batch well past the old 10-item limit and expects every
+// association to be written for a non-subscriber.
+func TestCreateAssociationsEndpoint_NonSubscriberNoCap(t *testing.T) {
+	const batchSize = 15
+
+	mockDAO := daos.NewMockDAO()
+	mockDAO.MockIsStoryInASeries = func(_ string, _ string) (string, error) {
+		return "", nil
+	}
+	var written []*models.Association
+	mockDAO.MockWriteAssociations = func(_, _ string, in []*models.Association) error {
+		written = append(written, in...)
+		return nil
+	}
+
+	associations := make([]*models.Association, batchSize)
+	for i := range associations {
+		associations[i] = &models.Association{
+			ID:   "a" + string(rune('A'+i)),
+			Name: "Character " + string(rune('A'+i)),
+			Type: "character",
+		}
+	}
+	body, _ := json.Marshal(associations)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/story/story123/associations", bytes.NewReader(body))
+	req = mux.SetURLVars(req, map[string]string{"storyID": "story123"})
+	req = req.WithContext(context.WithValue(req.Context(), ctxkey.DAO, mockDAO))
+	req = req.WithContext(context.WithValue(req.Context(), ctxkey.Subscriber, false))
+	req = AddSessionCookieToRequest(req, "test@example.com")
+
+	w := httptest.NewRecorder()
+	CreateAssociationsEndpoint(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("Expected status OK, got %d. Body: %s", w.Code, w.Body.String())
+	}
+	if len(written) != batchSize {
+		t.Errorf("Expected %d associations written, got %d", batchSize, len(written))
+	}
+}
+
 func TestCreateAssociationsEndpoint_NoSession(t *testing.T) {
 	mockDAO := daos.NewMockDAO()
 
