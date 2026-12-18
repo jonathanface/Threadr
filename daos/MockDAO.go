@@ -935,4 +935,3 @@ func (m *MockDAO) MarkAlertRead(_ context.Context, email, alertID string) error 
 	}
 	return nil
 }
-
