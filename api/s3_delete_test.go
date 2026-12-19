@@ -113,7 +113,11 @@ func TestDeleteS3Image_GuardPathsNoop(t *testing.T) {
 		{"empty", "", "any-bucket"},
 		{"default_name", "/img/default_association_portrait.jpg", "any-bucket"},
 		{"wrong_bucket", "https://richdocterportraits.s3.amazonaws.com/1.jpg", "richdocter-custom-portraits"},
-		{"empty_path", "https://richdocter-custom-portraits.s3.us-east-1.amazonaws.com/", "richdocter-custom-portraits"},
+		{
+			"empty_path",
+			"https://richdocter-custom-portraits.s3.us-east-1.amazonaws.com/",
+			"richdocter-custom-portraits",
+		},
 	}
 
 	for _, tc := range cases {
