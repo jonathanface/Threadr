@@ -17,6 +17,7 @@ export interface Association {
   association_type: string;
   short_description: string;
   portrait: string;
+  portrait_original?: string;
   details: AssociationDetails;
   aliases: string;
   case_sensitive: boolean;
@@ -28,6 +29,7 @@ export interface SimplifiedAssociation {
   association_type: string;
   short_description: string;
   portrait: string;
+  portrait_original?: string;
   aliases: string;
   case_sensitive: boolean;
 }

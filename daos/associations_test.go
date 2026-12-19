@@ -170,6 +170,7 @@ func TestUpdateAssociationPortraitEntryInDB(t *testing.T) {
 				tc.storyOrID,
 				tc.assocID,
 				tc.newURL,
+				tc.newURL+"-original",
 			)
 			if tc.wantErr {
 				if err == nil {

@@ -1061,7 +1061,7 @@ func (d *DAO) EditStory(ctx context.Context, email string, story models.Story) (
 		"title":         &types.AttributeValueMemberS{Value: story.Title},
 		"author":        &types.AttributeValueMemberS{Value: email},
 		attrDescription: &types.AttributeValueMemberS{Value: story.Description},
-		attrImageURL:    &types.AttributeValueMemberS{Value: story.ImageURL},
+		attrImageURL:    &types.AttributeValueMemberS{Value: stripImageQueryString(story.ImageURL)},
 		attrModifiedAt:  &types.AttributeValueMemberN{Value: modifiedAtStr},
 	}
 	if story.SeriesID != "" {
@@ -1149,7 +1149,7 @@ func (d *DAO) CreateStory(
 		"title":         &types.AttributeValueMemberS{Value: story.Title},
 		attrDescription: &types.AttributeValueMemberS{Value: story.Description},
 		attrCreatedAt:   &types.AttributeValueMemberN{Value: now},
-		attrImageURL:    &types.AttributeValueMemberS{Value: story.ImageURL},
+		attrImageURL:    &types.AttributeValueMemberS{Value: stripImageQueryString(story.ImageURL)},
 	}
 
 	if story.SeriesID != "" {

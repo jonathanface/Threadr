@@ -34,11 +34,7 @@ import { UserContext } from "../../contexts/user";
 import { useLoader } from "../../hooks/useLoader";
 import { useSelections } from "../../hooks/useSelections";
 import { useToaster } from "../../hooks/useToaster";
-import {
-  AlertCommandType,
-  type AlertFunctionCall,
-  AlertToastType,
-} from "../../types/AlertToasts";
+import { AlertToastType } from "../../types/AlertToasts";
 import {
   type Association,
   AssociationType,
@@ -72,6 +68,7 @@ import { useEditorCommands } from "./hooks/useEditorCommands";
 import { useEditorStateUpdater } from "./hooks/useEditorStateUpdater";
 import { useFetchStoryBlocks } from "./hooks/useFetchStoryBlocks";
 import { useMobileCursorAdjustment } from "./hooks/useMobileCursorAdjustment";
+import { useSaveAssociations } from "./hooks/useSaveAssociations";
 import { useSaveErrorAlert } from "../../hooks/useSaveErrorAlert";
 import { AssociationDecoratorPlugin } from "./plugins/AssociationDecoratorPlugin";
 import DocumentClickPlugin, {
@@ -237,53 +234,7 @@ export const ThreadWriter = () => {
     });
   }, [resetContextMenu]);
 
-  const saveAssociationsToServer = useCallback(
-    async (associationsToSave: SimplifiedAssociation[]) => {
-      if (!story?.story_id) return;
-      try {
-        showLoader();
-
-        const { data } = await api.post(
-          `/stories/${story.story_id}/associations`,
-          associationsToSave,
-          {
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        return data;
-      } catch (error) {
-        logger.error("Error saving associations:", error);
-        if (axios.isAxiosError(error) && error.response?.status === 402) {
-          const subscribeFunc: AlertFunctionCall = {
-            type: AlertCommandType.subscribe,
-            text: "subscribe",
-          };
-          setAlertState({
-            title: "Insufficient subscription",
-            message: "Free accounts are limited to 10 associations per story.",
-            open: true,
-            severity: AlertToastType.warning,
-            timeout: null,
-            callback: subscribeFunc,
-          });
-        } else {
-          setAlertState({
-            title: "Error saving association",
-            message:
-              "There was an error saving your association. Please try again later.",
-            severity: AlertToastType.error,
-            open: true,
-          });
-        }
-      } finally {
-        hideLoader();
-      }
-    },
-    [story?.story_id, showLoader, hideLoader, setAlertState],
-  );
+  const saveAssociationsToServer = useSaveAssociations(story?.story_id);
 
   const handleMenuItemClick = useCallback(
     async (_event: React.MouseEvent, type: AssociationType) => {

@@ -1,4 +1,7 @@
-import { useNavigate, useSearchParams } from "react-router-dom";
+import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import CloseIcon from "@mui/icons-material/Close";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import {
   Box,
   Button,
@@ -8,18 +11,15 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
+  Link as MuiLink,
   Paper,
   Stack,
   Typography,
-  Link as MuiLink,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
-import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
-import CloseIcon from "@mui/icons-material/Close";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import { useEffect } from "react";
 import { usePostHog } from "@posthog/react";
+import { useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 export const SubscribePage = () => {
   const nav = useNavigate();
@@ -140,8 +140,7 @@ export const SubscribePage = () => {
         >
           <List dense sx={{ mb: 1 }}>
             {[
-              "Unlimited documents",
-              "Unlimited associations",
+              "Document sharing",
               "Export to other formats",
               "Multiple drafts per story",
               "Cancel anytime",
@@ -175,9 +174,12 @@ export const SubscribePage = () => {
               variant="contained"
               color="primary"
               endIcon={<ArrowForwardIosIcon fontSize="small" />}
-              onClick={() => { posthog?.capture("checkout_started", { plan: "$10/month" }); nav(checkoutPath); }}
+              onClick={() => {
+                posthog?.capture("checkout_started", { plan: "$10/month" });
+                nav(checkoutPath);
+              }}
               sx={(t) => ({
-                width: { xs: '100%', sm: 'auto' },
+                width: { xs: "100%", sm: "auto" },
                 py: { xs: 1.5, sm: 1 },
                 fontSize: { xs: "0.95rem", sm: "1rem" },
                 // Ensure good contrast in dark mode

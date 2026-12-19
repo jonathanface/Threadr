@@ -19,6 +19,25 @@ import (
 	"github.com/google/uuid"
 )
 
+// stripImageQueryString removes any query string and fragment from an image
+// URL before it is persisted. The frontend appends "?date=<ts>" cache-bust
+// suffixes to just-uploaded portraits, and without stripping those get saved
+// to DynamoDB — which later breaks S3 deletions on replace (the key extracted
+// from the URL no longer matches the real S3 object). A raw url.Parse keeps
+// the host and path intact and just drops the query/fragment.
+func stripImageQueryString(imageURL string) string {
+	if imageURL == "" {
+		return imageURL
+	}
+	parsed, err := url.Parse(imageURL)
+	if err != nil {
+		return imageURL
+	}
+	parsed.RawQuery = ""
+	parsed.Fragment = ""
+	return parsed.String()
+}
+
 // hardDeleteStoryAssociations scans the associations table for everything
 // owned by email under storyOrSeriesID and hard-deletes each row, its
 // association_details row, and its portrait image from S3.

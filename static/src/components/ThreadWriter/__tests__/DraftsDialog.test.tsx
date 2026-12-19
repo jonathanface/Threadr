@@ -101,9 +101,11 @@ describe('DraftsDialog', () => {
         ],
       },
       chapter: { id: 'src-ch-1' },
+      setStory: vi.fn(),
       setChapter: vi.fn(),
       deselectChapter: vi.fn(),
       deselectStory: vi.fn(),
+      propagateStoryUpdates: vi.fn(),
     };
     // Default location: no chapter param. Tests that need one override.
     Object.defineProperty(window, 'location', {
@@ -425,9 +427,11 @@ describe('DraftsDialog', () => {
         chapters: [{ id: 'src-ch-1', place: 1 }],
       },
       chapter: { id: 'src-ch-1' },
+      setStory: vi.fn(),
       setChapter: vi.fn(),
       deselectChapter: vi.fn(),
       deselectStory: vi.fn(),
+      propagateStoryUpdates: vi.fn(),
     };
     vi.mocked(api.get).mockResolvedValue({
       data: [
@@ -475,9 +479,11 @@ describe('DraftsDialog', () => {
         chapters: [{ id: 'src-ch-1', place: 1 }],
       },
       chapter: { id: 'src-ch-1' },
+      setStory: vi.fn(),
       setChapter: vi.fn(),
       deselectChapter: deselectChapterSpy,
       deselectStory: deselectStorySpy,
+      propagateStoryUpdates: vi.fn(),
     };
     vi.mocked(api.get).mockResolvedValue({
       data: [

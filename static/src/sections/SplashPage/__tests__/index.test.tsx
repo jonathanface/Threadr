@@ -226,8 +226,8 @@ describe('SplashPage', () => {
     it('should render FAQ answers', () => {
       renderSplashPage();
 
-      expect(screen.getByText(/Unlimited stories with up to 10 story elements/i)).toBeInTheDocument();
-      expect(screen.getByText(/Unlimited story elements per story, document export/i)).toBeInTheDocument();
+      expect(screen.getByText(/Unlimited stories and unlimited story elements/i)).toBeInTheDocument();
+      expect(screen.getByText(/Document export \(PDF, DOCX, EPUB\)/i)).toBeInTheDocument();
       expect(screen.getByText(/You do. Everything you create belongs to you/i)).toBeInTheDocument();
     });
   });

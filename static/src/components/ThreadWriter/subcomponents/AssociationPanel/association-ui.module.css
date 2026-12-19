@@ -1,7 +1,13 @@
 .associationPanel {
   width: 500px;
+  max-width: 100vw;
   background-color: var(--bg-primary);
   color: var(--text-primary);
+}
+
+.associationPanel,
+.associationPanel * {
+  box-sizing: border-box;
 }
 
 /* Dark mode - MUI component overrides */
@@ -63,9 +69,16 @@
 }
 
 .associationPanel .contentContainer {
-  width: 500px;
+  width: 100%;
+  max-width: 100%;
   background-color: var(--bg-primary);
   color: var(--text-primary);
+}
+
+.associationPanel .associationDetails,
+.associationPanel .detailBubble,
+.associationPanel .associationForm {
+  max-width: 100%;
 }
 
 .associationPanel .associationHeader {
@@ -97,6 +110,36 @@
   text-align: center;
 }
 
+.associationPanel .portraitHint {
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.associationPanel .portraitUploadButton {
+  text-transform: none;
+  font-style: normal;
+  padding: 0 8px;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.associationPanel .portraitUploadButton :global(.MuiButton-startIcon) {
+  margin-right: 4px;
+}
+
+.associationPanel .portraitUploadButton :global(.MuiButton-startIcon > *:first-of-type) {
+  font-size: 0.95rem;
+}
+
 .associationPanel .associationDetails {
   margin: 10px;
   margin-bottom: 100px;
@@ -126,6 +169,10 @@
   color: var(--text-primary);
   border-radius: 10px;
   overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
   padding: 15px;
   background-color: var(--bg-secondary);
   margin-bottom: 20px;
@@ -151,6 +198,8 @@
   border-radius: 10px;
   background-color: var(--bg-secondary);
   color: var(--text-primary);
+  width: 100%;
+  max-width: 100%;
   margin-bottom: 20px;
   font-size: 0.9rem;
   margin-top: 40px;

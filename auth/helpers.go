@@ -88,7 +88,7 @@ func applyOAuthSubscriptionUpdate(
 		sendSubscriptionAlert(ctx, dao, models.Alert{
 			ID:          "sub-expired-" + userDetails.Email,
 			Subject:     "Subscription Expired",
-			Message:     "Your subscription has expired. Your stories are safe, but exporting, sharing with readers, adding more than 10 associations per story, and access to alternate drafts (only the primary draft of each story stays visible) are paused until you resubscribe.",
+			Message:     "Your subscription has expired. Your stories and characters are safe, but exporting, sharing with readers, and access to alternate drafts (only the primary draft of each story stays visible) are paused until you resubscribe.",
 			Link:        "/subscribe",
 			TargetEmail: userDetails.Email,
 		})
@@ -101,7 +101,7 @@ func applyOAuthSubscriptionUpdate(
 		sendSubscriptionAlert(ctx, dao, models.Alert{
 			ID:          "sub-restored-" + userDetails.Email + "-" + strconv.FormatInt(time.Now().Unix(), 10),
 			Subject:     "Subscription Restored",
-			Message:     "Welcome back! Your subscription is active again — exporting, sharing, and unlimited associations are unlocked.",
+			Message:     "Welcome back! Your subscription is active again — exporting and sharing are unlocked.",
 			Link:        "/stories",
 			TargetEmail: userDetails.Email,
 		})
