@@ -23,6 +23,19 @@ import (
 	"github.com/gorilla/mux"
 )
 
+// associationPortraitFilenames returns the S3 keys for the scaled thumbnail
+// and the unscaled original of an association portrait. The "_original"
+// suffix contract is depended on by the lightbox fallback (so the frontend
+// can tell at a glance whether a URL points at an original) and by the
+// replacement flow (which deletes both keys by name on re-upload).
+func associationPortraitFilenames(
+	email, storyOrSeriesID, associationID, associationType, ext string,
+) (scaled, original string) {
+	safeEmail := strings.ToLower(strings.ReplaceAll(email, "@", "-"))
+	base := safeEmail + "_" + storyOrSeriesID + "_" + associationID + "_" + associationType
+	return base + ext, base + "_original" + ext
+}
+
 //nolint:funlen // Multi-step portrait upload: validate, scale, S3 put, DAO update; sequential.
 func UploadPortraitEndpoint(w http.ResponseWriter, r *http.Request) {
 	var (
@@ -169,10 +182,9 @@ func UploadPortraitEndpoint(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ext := filepath.Ext(handler.Filename)
-	safeEmail := strings.ToLower(strings.ReplaceAll(email, "@", "-"))
-	baseName := safeEmail + "_" + storyOrSeriesID + "_" + associationID + "_" + associationType
-	filename := baseName + ext
-	originalFilename := baseName + "_original" + ext
+	filename, originalFilename := associationPortraitFilenames(
+		email, storyOrSeriesID, associationID, associationType, ext,
+	)
 
 	if awsCfg, err = config.LoadDefaultConfig(context.TODO(), func(opts *config.LoadOptions) error {
 		opts.Region = os.Getenv("AWS_REGION")

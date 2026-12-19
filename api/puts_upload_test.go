@@ -10,6 +10,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	ctxkey "Threadr/ctxkeys"
@@ -210,5 +211,75 @@ func TestUploadPortraitEndpoint_EditAssociationError(t *testing.T) {
 
 	if rr.Code != http.StatusInternalServerError {
 		t.Errorf("Expected status 500, got %d", rr.Code)
+	}
+}
+
+// associationPortraitFilenames is the naming contract downstream code depends on:
+//   - the lightbox fallback relies on empty portrait_original to mean "no original"
+//   - the replacement delete deletes "<base>.<ext>" AND "<base>_original.<ext>" by name
+//
+// Breaking the format silently would orphan S3 objects on replace and prevent
+// the full-size overlay from showing originals.
+func TestAssociationPortraitFilenames(t *testing.T) {
+	cases := []struct {
+		name            string
+		email           string
+		storyOrSeriesID string
+		associationID   string
+		associationType string
+		ext             string
+		wantScaled      string
+		wantOriginal    string
+	}{
+		{
+			name:            "lowercase_email_untouched",
+			email:           "jface@example.com",
+			storyOrSeriesID: "story-1",
+			associationID:   "assoc-1",
+			associationType: "character",
+			ext:             ".jpg",
+			wantScaled:      "jface-example.com_story-1_assoc-1_character.jpg",
+			wantOriginal:    "jface-example.com_story-1_assoc-1_character_original.jpg",
+		},
+		{
+			name:            "uppercase_email_lowercased",
+			email:           "JFace@Example.com",
+			storyOrSeriesID: "s2",
+			associationID:   "a2",
+			associationType: "place",
+			ext:             ".png",
+			wantScaled:      "jface-example.com_s2_a2_place.png",
+			wantOriginal:    "jface-example.com_s2_a2_place_original.png",
+		},
+		{
+			name:            "original_suffix_comes_before_extension",
+			email:           "a@b.c",
+			storyOrSeriesID: "s",
+			associationID:   "a",
+			associationType: "event",
+			ext:             ".gif",
+			wantScaled:      "a-b.c_s_a_event.gif",
+			wantOriginal:    "a-b.c_s_a_event_original.gif",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gotScaled, gotOriginal := associationPortraitFilenames(
+				tc.email, tc.storyOrSeriesID, tc.associationID, tc.associationType, tc.ext,
+			)
+			if gotScaled != tc.wantScaled {
+				t.Errorf("scaled: got %q, want %q", gotScaled, tc.wantScaled)
+			}
+			if gotOriginal != tc.wantOriginal {
+				t.Errorf("original: got %q, want %q", gotOriginal, tc.wantOriginal)
+			}
+			// The core invariant: originals and scaled share a base and differ
+			// only by the _original suffix before the extension. If this ever
+			// drifts, the replace-and-delete flow silently orphans S3 objects.
+			if !strings.HasSuffix(gotOriginal, "_original"+tc.ext) {
+				t.Errorf("original filename %q must end in _original%s", gotOriginal, tc.ext)
+			}
+		})
 	}
 }

@@ -21,48 +21,53 @@ import (
 	"github.com/gorilla/mux"
 )
 
-// deleteS3Image deletes an image from S3 given its full URL. Returns nil if
-// successful, if the URL is empty, or if the URL isn't owned by bucket (so
-// default-pool images from a shared read-only bucket can never be deleted,
-// even if they slip past the "default" name check).
-func deleteS3Image(imageURL, bucket string) error {
+// s3DeleteKeyForURL returns the S3 object key that should be deleted for
+// imageURL against bucket, or ("", false) when the URL should be skipped.
+// Factored out so delete decisions can be unit-tested without any S3 I/O.
+//
+// Skips:
+//   - empty URL
+//   - URL contains "default" (filename-based default-image guard)
+//   - URL parse error
+//   - URL's host doesn't belong to bucket (protects shared read-only buckets
+//     like the default-portrait pool from accidental cross-bucket deletion)
+//   - URL has no path / empty resulting key
+//
+// Query strings and fragments are stripped via url.Parse → Path, so the
+// frontend's "?date=<ts>" cache-bust suffixes cannot produce orphaned S3
+// objects on replace.
+func s3DeleteKeyForURL(imageURL, bucket string) (string, bool) {
 	if imageURL == "" {
-		return nil
+		return "", false
 	}
-
-	// Don't delete default images (filename contains the word "default").
 	if strings.Contains(imageURL, "default") {
-		logger.Debug("Skipping deletion of default image", "url", imageURL)
-		return nil
+		return "", false
 	}
-
-	// Parse the URL so we can verify the bucket and strip any query string
-	// (e.g. the frontend's "?date=..." cache-bust) before using the path as
-	// an S3 key.
 	parsed, err := url.Parse(imageURL)
 	if err != nil {
-		logger.Warn("Unable to parse image URL, skipping deletion",
-			"url", imageURL, "error", err)
-		return nil
+		return "", false
 	}
-
-	// Host-prefix check ensures the URL's bucket matches the caller's bucket.
-	// The default-portrait pool lives in a different (read-only) bucket, so a
-	// mismatch means we'd be targeting the wrong object — skip entirely.
-	hostPrefix := bucket + "."
-	if !strings.HasPrefix(parsed.Host, hostPrefix) {
-		logger.Info("Image URL does not belong to target bucket, skipping deletion",
-			"url", imageURL, "bucket", bucket, "host", parsed.Host)
-		return nil
+	if !strings.HasPrefix(parsed.Host, bucket+".") {
+		return "", false
 	}
-
 	key := strings.TrimPrefix(parsed.Path, "/")
 	if key == "" {
-		logger.Warn("Empty S3 key extracted from URL, skipping deletion", "url", imageURL)
+		return "", false
+	}
+	return key, true
+}
+
+// deleteS3Image deletes an image from S3 given its full URL. Returns nil if
+// successful or if the URL is skipped per s3DeleteKeyForURL's safety rules
+// (e.g. default-pool images or URLs pointing at a different bucket).
+func deleteS3Image(imageURL, bucket string) error {
+	key, ok := s3DeleteKeyForURL(imageURL, bucket)
+	if !ok {
+		logger.Debug("Skipping S3 image deletion",
+			"url", imageURL, "bucket", bucket)
 		return nil
 	}
 
-	// Load AWS config
 	awsCfg, err := config.LoadDefaultConfig(context.TODO(), func(opts *config.LoadOptions) error {
 		opts.Region = os.Getenv("AWS_REGION")
 		return nil
