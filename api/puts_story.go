@@ -21,27 +21,46 @@ import (
 	"github.com/gorilla/mux"
 )
 
-// deleteS3Image deletes an image from S3 given its full URL
-// Returns nil if successful or if the URL is empty/default.
+// deleteS3Image deletes an image from S3 given its full URL. Returns nil if
+// successful, if the URL is empty, or if the URL isn't owned by bucket (so
+// default-pool images from a shared read-only bucket can never be deleted,
+// even if they slip past the "default" name check).
 func deleteS3Image(imageURL, bucket string) error {
 	if imageURL == "" {
 		return nil
 	}
 
-	// Don't delete default images
+	// Don't delete default images (filename contains the word "default").
 	if strings.Contains(imageURL, "default") {
 		logger.Debug("Skipping deletion of default image", "url", imageURL)
 		return nil
 	}
 
-	// Extract the key (filename) from the URL
-	// URL format: https://bucket.s3.region.amazonaws.com/filename
-	parts := strings.Split(imageURL, "/")
-	if len(parts) < 4 { //nolint:mnd
-		logger.Warn("Invalid S3 URL format, skipping deletion", "url", imageURL)
+	// Parse the URL so we can verify the bucket and strip any query string
+	// (e.g. the frontend's "?date=..." cache-bust) before using the path as
+	// an S3 key.
+	parsed, err := url.Parse(imageURL)
+	if err != nil {
+		logger.Warn("Unable to parse image URL, skipping deletion",
+			"url", imageURL, "error", err)
 		return nil
 	}
-	key := parts[len(parts)-1]
+
+	// Host-prefix check ensures the URL's bucket matches the caller's bucket.
+	// The default-portrait pool lives in a different (read-only) bucket, so a
+	// mismatch means we'd be targeting the wrong object — skip entirely.
+	hostPrefix := bucket + "."
+	if !strings.HasPrefix(parsed.Host, hostPrefix) {
+		logger.Info("Image URL does not belong to target bucket, skipping deletion",
+			"url", imageURL, "bucket", bucket, "host", parsed.Host)
+		return nil
+	}
+
+	key := strings.TrimPrefix(parsed.Path, "/")
+	if key == "" {
+		logger.Warn("Empty S3 key extracted from URL, skipping deletion", "url", imageURL)
+		return nil
+	}
 
 	// Load AWS config
 	awsCfg, err := config.LoadDefaultConfig(context.TODO(), func(opts *config.LoadOptions) error {

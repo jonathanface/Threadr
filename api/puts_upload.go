@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -141,7 +142,7 @@ func UploadPortraitEndpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get the old portrait URL to delete it before uploading new one
+	// Get the old portrait URLs to delete them before uploading new ones
 	oldAssociation, err := dao.GetAssociationDetails(r.Context(), email, storyID, associationID)
 	if err != nil {
 		logger.Warn("Failed to get old association details, continuing with upload",
@@ -149,7 +150,6 @@ func UploadPortraitEndpoint(w http.ResponseWriter, r *http.Request) {
 			"storyId", storyID,
 			"associationId", associationID)
 	} else if oldAssociation != nil {
-		// Delete the old portrait image
 		if err = deleteS3Image(oldAssociation.Portrait, s3CustomPortraitBucket); err != nil {
 			logger.Warn("Failed to delete old portrait image, continuing with upload",
 				"error", err,
@@ -157,11 +157,22 @@ func UploadPortraitEndpoint(w http.ResponseWriter, r *http.Request) {
 				"associationId", associationID,
 				"oldPortraitURL", oldAssociation.Portrait)
 		}
+		if oldAssociation.PortraitOriginal != "" {
+			if err = deleteS3Image(oldAssociation.PortraitOriginal, s3CustomPortraitBucket); err != nil {
+				logger.Warn("Failed to delete old portrait original, continuing with upload",
+					"error", err,
+					"storyId", storyID,
+					"associationId", associationID,
+					"oldPortraitOriginalURL", oldAssociation.PortraitOriginal)
+			}
+		}
 	}
 
 	ext := filepath.Ext(handler.Filename)
 	safeEmail := strings.ToLower(strings.ReplaceAll(email, "@", "-"))
-	filename := safeEmail + "_" + storyOrSeriesID + "_" + associationID + "_" + associationType + ext
+	baseName := safeEmail + "_" + storyOrSeriesID + "_" + associationID + "_" + associationType
+	filename := baseName + ext
+	originalFilename := baseName + "_original" + ext
 
 	if awsCfg, err = config.LoadDefaultConfig(context.TODO(), func(opts *config.LoadOptions) error {
 		opts.Region = os.Getenv("AWS_REGION")
@@ -182,18 +193,40 @@ func UploadPortraitEndpoint(w http.ResponseWriter, r *http.Request) {
 		RespondWithError(w, http.StatusInternalServerError, "An internal error occurred")
 		return
 	}
+	// Upload the unscaled original for the full-size overlay. Failure here
+	// shouldn't block the primary upload — the frontend falls back to the
+	// scaled Portrait when PortraitOriginal is empty.
 	portraitURL := "https://" + s3CustomPortraitBucket + ".s3." + os.Getenv("AWS_REGION") + ".amazonaws.com/" + filename
+	portraitOriginalURL := ""
+	if _, origErr := s3Client.PutObject(context.Background(), &s3.PutObjectInput{
+		Bucket:      aws.String(s3CustomPortraitBucket),
+		Key:         aws.String(originalFilename),
+		Body:        bytes.NewReader(fileBytes),
+		ContentType: aws.String(fileType),
+	}); origErr != nil {
+		logger.Warn("Failed to upload original portrait, continuing with scaled only",
+			"error", origErr,
+			"storyId", storyID,
+			"associationId", associationID)
+	} else {
+		portraitOriginalURL = "https://" + s3CustomPortraitBucket + ".s3." + os.Getenv("AWS_REGION") + ".amazonaws.com/" + originalFilename
+	}
 	if err = dao.UpdateAssociationPortraitEntryInDB(
 		r.Context(),
 		email,
 		storyOrSeriesID,
 		associationID,
 		portraitURL,
+		portraitOriginalURL,
 	); err != nil {
 		logger.Error("Internal error", "error", err)
 		RespondWithError(w, http.StatusInternalServerError, "An internal error occurred")
 		return
 	}
 
-	RespondWithJSON(w, http.StatusOK, models.Answer{Success: true, URL: portraitURL})
+	RespondWithJSON(w, http.StatusOK, models.Answer{
+		Success:     true,
+		URL:         portraitURL,
+		OriginalURL: portraitOriginalURL,
+	})
 }

@@ -11,6 +11,9 @@ interface PortraitDropperProps {
   onImageLoaded?: (event: React.SyntheticEvent<HTMLImageElement, Event>) => void;
   onComplete?: (files: File[]) => void;
   hideLabel?: boolean;
+  // When provided, clicking the portrait invokes this handler instead of
+  // opening the file picker. Drag-and-drop uploads still work.
+  onPortraitClick?: () => void;
 }
 
 const acceptedFileTypes = ["png", "jpg", "jpeg", "gif"];
@@ -51,13 +54,33 @@ export const PortraitDropper = (props: PortraitDropperProps) => {
     [props, setAlertState]
   );
 
-  const { getRootProps, getInputProps } = useDropzone({ onDrop });
+  const hasClickOverride = Boolean(props.onPortraitClick);
+  const { getRootProps, getInputProps } = useDropzone({
+    onDrop,
+    noClick: hasClickOverride,
+    noKeyboard: hasClickOverride,
+  });
+
+  const onPortraitClick = props.onPortraitClick;
+  const imgOnClick = onPortraitClick
+    ? (event: React.MouseEvent<HTMLImageElement>) => {
+        event.stopPropagation();
+        onPortraitClick();
+      }
+    : undefined;
 
   return (
     <div className={`${styles.portraitDropper} ${props.className ? props.className : ""}`}>
       <figure className={styles.portrait}>
         <span {...getRootProps()}>
-          <img src={imageURL ? imageURL : undefined} onLoad={props.onImageLoaded ? props.onImageLoaded : undefined} alt={name} title={name} />
+          <img
+            src={imageURL ? imageURL : undefined}
+            onLoad={props.onImageLoaded ? props.onImageLoaded : undefined}
+            onClick={imgOnClick}
+            style={hasClickOverride ? { cursor: "zoom-in" } : undefined}
+            alt={name}
+            title={name}
+          />
           {!props.hideLabel ?
             <figcaption>
               Drop an image over the picture to update, or click on it.
