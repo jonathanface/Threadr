@@ -49,10 +49,10 @@ type AssociationDetails struct {
 }
 
 type Association struct {
-	ID       string `json:"association_id"              dynamodbav:"association_id"`
-	Name     string `json:"association_name"            dynamodbav:"association_name"`
-	Type     string `json:"association_type"            dynamodbav:"association_type"`
-	Portrait string `json:"portrait"                    dynamodbav:"portrait"`
+	ID       string `json:"association_id"   dynamodbav:"association_id"`
+	Name     string `json:"association_name" dynamodbav:"association_name"`
+	Type     string `json:"association_type" dynamodbav:"association_type"`
+	Portrait string `json:"portrait"         dynamodbav:"portrait"`
 	// PortraitOriginal is the URL of the unscaled source image. Empty on
 	// associations whose portrait was uploaded before originals were
 	// preserved; frontend callers should fall back to Portrait in that case.
@@ -64,7 +64,7 @@ type Association struct {
 	// CreatedAt is the unix timestamp when the association first hit the DB.
 	// Populated by WriteAssociations via if_not_exists, so existing rows that
 	// predate this field are returned as 0.
-	CreatedAt int64 `json:"created_at,omitempty"        dynamodbav:"created_at,omitempty"`
+	CreatedAt int64 `json:"created_at,omitempty" dynamodbav:"created_at,omitempty"`
 }
 
 type SimplifiedAssociation struct {
@@ -94,16 +94,16 @@ type ChapterWithContents struct {
 }
 
 type Story struct {
-	ID          string           `json:"story_id"                    dynamodbav:"story_id"`
-	CreatedAt   int              `json:"created_at"                  dynamodbav:"created_at"`
-	Title       string           `json:"title"                       dynamodbav:"title"`
-	Description string           `json:"description"                 dynamodbav:"description"`
-	SeriesID    string           `json:"series_id"                   dynamodbav:"series_id"`
+	ID          string           `json:"story_id"    dynamodbav:"story_id"`
+	CreatedAt   int              `json:"created_at"  dynamodbav:"created_at"`
+	Title       string           `json:"title"       dynamodbav:"title"`
+	Description string           `json:"description" dynamodbav:"description"`
+	SeriesID    string           `json:"series_id"   dynamodbav:"series_id"`
 	Chapters    []Chapter        `json:"chapters"`
 	Outline     *OutlineResponse `json:"outline"`
 	Place       int              `json:"place"`
-	ImageURL    string           `json:"image_url"                   dynamodbav:"image_url"`
-	Inactive    bool             `json:"inactive"                    dynamodbav:"inactive"`
+	ImageURL    string           `json:"image_url"   dynamodbav:"image_url"`
+	Inactive    bool             `json:"inactive"    dynamodbav:"inactive"`
 	// Drafts: a draft is a sibling Story row with OriginalStoryID = root.id.
 	// The root row has OriginalStoryID = "". Exactly one row across an
 	// ancestry group has IsCurrentDraft = true at a given time; it is the
@@ -116,7 +116,7 @@ type Story struct {
 	// explicitly false — all round-trip through JSON. A plain bool with
 	// omitempty would strip "false" from the response, making a demoted
 	// root indistinguishable from a never-drafted standalone.
-	IsCurrentDraft *bool `json:"is_current_draft,omitempty"  dynamodbav:"is_current_draft,omitempty"`
+	IsCurrentDraft *bool `json:"is_current_draft,omitempty" dynamodbav:"is_current_draft,omitempty"`
 }
 type StorySettings struct {
 	Spellcheck  bool    `json:"spellcheck"   dynamodbav:"spellcheck"`
@@ -174,21 +174,21 @@ type Series struct {
 }
 
 type UserInfo struct {
-	Email                    string `json:"email"                       dynamodbav:"email"`
-	FirstName                string `json:"first_name"                  dynamodbav:"first_name"`
-	LastName                 string `json:"last_name"                   dynamodbav:"last_name"`
-	Admin                    bool   `json:"admin"                       dynamodbav:"admin"`
-	AuthType                 string `json:"auth_type"                   dynamodbav:"auth_type"`
-	Subscriber               bool   `json:"subscriber"                  dynamodbav:"subscriber"`
-	PasswordHash             string `json:"-"                           dynamodbav:"password_hash"`
-	EmailVerified            bool   `json:"email_verified,omitempty"    dynamodbav:"email_verified"`
-	VerificationToken        string `json:"-"                           dynamodbav:"verification_token"`
-	VerificationTokenExpires int64  `json:"-"                           dynamodbav:"verification_token_expires"`
-	ResetToken               string `json:"-"                           dynamodbav:"reset_token"`
-	ResetTokenExpires        int64  `json:"-"                           dynamodbav:"reset_token_expires"`
+	Email                    string `json:"email"                     dynamodbav:"email"`
+	FirstName                string `json:"first_name"                dynamodbav:"first_name"`
+	LastName                 string `json:"last_name"                 dynamodbav:"last_name"`
+	Admin                    bool   `json:"admin"                     dynamodbav:"admin"`
+	AuthType                 string `json:"auth_type"                 dynamodbav:"auth_type"`
+	Subscriber               bool   `json:"subscriber"                dynamodbav:"subscriber"`
+	PasswordHash             string `json:"-"                         dynamodbav:"password_hash"`
+	EmailVerified            bool   `json:"email_verified,omitempty"  dynamodbav:"email_verified"`
+	VerificationToken        string `json:"-"                         dynamodbav:"verification_token"`
+	VerificationTokenExpires int64  `json:"-"                         dynamodbav:"verification_token_expires"`
+	ResetToken               string `json:"-"                         dynamodbav:"reset_token"`
+	ResetTokenExpires        int64  `json:"-"                         dynamodbav:"reset_token_expires"`
 	NotifyExpired            bool   `json:"notify_expired,omitempty"`
 	NotifyRestored           bool   `json:"notify_restored,omitempty"`
-	DeletedAt                string `json:"deleted_at,omitempty"        dynamodbav:"deleted_at"`
+	DeletedAt                string `json:"deleted_at,omitempty"      dynamodbav:"deleted_at"`
 	// TermsAcceptedAt is the unix timestamp when this user accepted the ToS
 	// and Privacy Policy. Email-signup users acknowledge via a required
 	// checkbox; OAuth users acknowledge implicitly by clicking the provider
