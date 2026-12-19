@@ -49,14 +49,18 @@ type AssociationDetails struct {
 }
 
 type Association struct {
-	ID               string             `json:"association_id"    dynamodbav:"association_id"`
-	Name             string             `json:"association_name"  dynamodbav:"association_name"`
-	Type             string             `json:"association_type"  dynamodbav:"association_type"`
-	Portrait         string             `json:"portrait"          dynamodbav:"portrait"`
-	ShortDescription string             `json:"short_description" dynamodbav:"short_description"`
+	ID       string `json:"association_id"   dynamodbav:"association_id"`
+	Name     string `json:"association_name" dynamodbav:"association_name"`
+	Type     string `json:"association_type" dynamodbav:"association_type"`
+	Portrait string `json:"portrait"         dynamodbav:"portrait"`
+	// PortraitOriginal is the URL of the unscaled source image. Empty on
+	// associations whose portrait was uploaded before originals were
+	// preserved; frontend callers should fall back to Portrait in that case.
+	PortraitOriginal string             `json:"portrait_original,omitempty" dynamodbav:"portrait_original,omitempty"`
+	ShortDescription string             `json:"short_description"           dynamodbav:"short_description"`
 	Details          AssociationDetails `json:"details"`
-	CaseSensitive    bool               `json:"case_sensitive"    dynamodbav:"case_sensitive"`
-	Aliases          string             `json:"aliases"           dynamodbav:"aliases"`
+	CaseSensitive    bool               `json:"case_sensitive"              dynamodbav:"case_sensitive"`
+	Aliases          string             `json:"aliases"                     dynamodbav:"aliases"`
 	// CreatedAt is the unix timestamp when the association first hit the DB.
 	// Populated by WriteAssociations via if_not_exists, so existing rows that
 	// predate this field are returned as 0.
@@ -64,14 +68,15 @@ type Association struct {
 }
 
 type SimplifiedAssociation struct {
-	ID               string `json:"association_id"       dynamodbav:"association_id"`
-	Name             string `json:"association_name"     dynamodbav:"association_name"`
-	Type             string `json:"association_type"     dynamodbav:"association_type"`
-	Portrait         string `json:"portrait"             dynamodbav:"portrait"`
-	ShortDescription string `json:"short_description"    dynamodbav:"short_description"`
-	CaseSensitive    bool   `json:"case_sensitive"       dynamodbav:"case_sensitive"`
-	Aliases          string `json:"aliases"              dynamodbav:"aliases"`
-	CreatedAt        int64  `json:"created_at,omitempty" dynamodbav:"created_at,omitempty"`
+	ID               string `json:"association_id"              dynamodbav:"association_id"`
+	Name             string `json:"association_name"            dynamodbav:"association_name"`
+	Type             string `json:"association_type"            dynamodbav:"association_type"`
+	Portrait         string `json:"portrait"                    dynamodbav:"portrait"`
+	PortraitOriginal string `json:"portrait_original,omitempty" dynamodbav:"portrait_original,omitempty"`
+	ShortDescription string `json:"short_description"           dynamodbav:"short_description"`
+	CaseSensitive    bool   `json:"case_sensitive"              dynamodbav:"case_sensitive"`
+	Aliases          string `json:"aliases"                     dynamodbav:"aliases"`
+	CreatedAt        int64  `json:"created_at,omitempty"        dynamodbav:"created_at,omitempty"`
 }
 
 type Chapter struct {
@@ -190,8 +195,10 @@ type UserInfo struct {
 	// button (LoginPanel surfaces the "by continuing, you agree" copy).
 	TermsAcceptedAt int64  `json:"terms_accepted_at,omitempty" dynamodbav:"terms_accepted_at,omitempty"`
 	TermsVersion    string `json:"terms_version,omitempty"     dynamodbav:"terms_version,omitempty"`
-	NewUser         bool   `json:"showWelcome,omitempty"`     // Transient flag for brand new users (not stored in DB)
-	ReturningUser   bool   `json:"isReturningUser,omitempty"` // Transient flag for returning deleted users (not stored in DB)
+	// NewUser and ReturningUser are transient flags for new / returning-after-deletion
+	// users (not persisted to DynamoDB).
+	NewUser       bool `json:"showWelcome,omitempty"`
+	ReturningUser bool `json:"isReturningUser,omitempty"`
 }
 
 type EmailSignupRequest struct {
@@ -244,6 +251,10 @@ type Answer struct {
 	Success     bool   `json:"success"`
 	NumberWrote int    `json:"wrote"`
 	URL         string `json:"url"`
+	// OriginalURL is set by the portrait-upload endpoint to expose the URL of
+	// the unscaled source image for the full-size overlay. Other endpoints
+	// leave it empty.
+	OriginalURL string `json:"original_url,omitempty"`
 }
 
 type AwsStatusResponse struct {

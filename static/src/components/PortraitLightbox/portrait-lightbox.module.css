@@ -1,0 +1,42 @@
+.lightboxPaper {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  max-height: 100vh !important;
+  max-width: 100vw !important;
+}
+
+.lightboxRoot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 50vw;
+  min-height: 50vh;
+}
+
+.lightboxImage {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  display: block;
+  cursor: default;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.4);
+}
+
+.closeButton {
+  position: fixed !important;
+  top: 16px;
+  right: 16px;
+  color: #ffffff !important;
+  background-color: rgba(0, 0, 0, 0.55) !important;
+  z-index: 2;
+}
+
+.closeButton:hover {
+  background-color: rgba(0, 0, 0, 0.7) !important;
+}

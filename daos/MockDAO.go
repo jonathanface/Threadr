@@ -43,7 +43,7 @@ type MockDAO struct {
 	MockResetBlockOrder                       func(storyID string, blocksOrder *models.BlocksOrder) error
 	MockWriteBlocks                           func(storyID string, storyBlocks *models.StoryBlocks) error
 	MockWriteAssociations                     func(email, storyOrSeriesID string, associations []*models.Association) error
-	MockUpdateAssociationPortraitEntryInDB    func(email, storyOrSeriesID, associationID, url string) error
+	MockUpdateAssociationPortraitEntryInDB    func(email, storyOrSeriesID, associationID, url, originalURL string) error
 	MockUpdateOutline                         func(outline models.OutlineRequest) (*models.OutlineResponse, error)
 	MockGetStoryByID                          func(email string, storyID string) (*models.Story, error)
 	MockGetSeriesByID                         func(email string, seriesID string) (*models.Series, error)
@@ -491,12 +491,12 @@ func (m *MockDAO) WriteAssociations(
 
 func (m *MockDAO) UpdateAssociationPortraitEntryInDB(
 	ctx context.Context,
-	email, storyOrSeriesID, associationID, url string,
+	email, storyOrSeriesID, associationID, url, originalURL string,
 ) error {
 	if m.MockUpdateAssociationPortraitEntryInDB != nil {
-		return m.MockUpdateAssociationPortraitEntryInDB(email, storyOrSeriesID, associationID, url)
+		return m.MockUpdateAssociationPortraitEntryInDB(email, storyOrSeriesID, associationID, url, originalURL)
 	}
-	return m.DAO.UpdateAssociationPortraitEntryInDB(ctx, email, storyOrSeriesID, associationID, url)
+	return m.DAO.UpdateAssociationPortraitEntryInDB(ctx, email, storyOrSeriesID, associationID, url, originalURL)
 }
 
 func (m *MockDAO) UpdateOutline(ctx context.Context, outline models.OutlineRequest) (*models.OutlineResponse, error) {

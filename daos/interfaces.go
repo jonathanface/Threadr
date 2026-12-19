@@ -53,7 +53,10 @@ type DaoInterface interface {
 	ResetBlockOrder(ctx context.Context, storyID string, blocksOrder *models.BlocksOrder) error
 	WriteBlocks(ctx context.Context, storyID string, storyBlocks *models.StoryBlocks) error
 	WriteAssociations(ctx context.Context, email, storyOrSeriesID string, associations []*models.Association) error
-	UpdateAssociationPortraitEntryInDB(ctx context.Context, email, storyOrSeriesID, associationID, url string) error
+	UpdateAssociationPortraitEntryInDB(
+		ctx context.Context,
+		email, storyOrSeriesID, associationID, url, originalURL string,
+	) error
 	AddCustomerID(ctx context.Context, email, customerID *string) error
 	AddStripeData(ctx context.Context, email, subscriptionID, customerID *string) error
 	EditStory(ctx context.Context, email string, story models.Story) (models.Story, error)

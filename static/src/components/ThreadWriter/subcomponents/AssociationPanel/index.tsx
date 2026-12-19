@@ -6,8 +6,10 @@ import LexicalErrorBoundary from "@lexical/react/LexicalErrorBoundary";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import CloseIcon from "@mui/icons-material/Close";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
 import {
   Box,
+  Button,
   CircularProgress,
   Drawer,
   FormControlLabel,
@@ -32,6 +34,7 @@ import { AlertToastType } from "../../../../types/AlertToasts";
 import { Association } from "../../../../types/Associations";
 import { InfoHover } from "../../../InfoHover";
 import { PortraitDropper } from "../../../PortraitDropper";
+import { PortraitLightbox } from "../../../PortraitLightbox";
 import { AssociationInlineNode } from "../../customNodes/AssociationInlineNode";
 import { AssociationDecoratorPlugin } from "../../plugins/AssociationDecoratorPlugin";
 import { ClickData } from "../../plugins/DocumentClickPlugin";
@@ -78,6 +81,7 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
     useState(true);
   const bgEditorRef = useRef<LexicalEditor>(null);
   const descriptionEditorRef = useRef<LexicalEditor>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const isProgrammaticChange = useRef(false);
   const isPopulatingEditors = useRef(false);
   const initialAssociation = useRef<Association | null>(null);
@@ -90,6 +94,7 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
   const [isAliasesActive, setIsAliasesActive] = useState(false);
   const [isNameActive, setIsNameActive] = useState(false);
   const [aliasesError, setAliasesError] = useState("");
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [selectedAssociationID, setSelectedAssociationID] = useState(
     props.selectedAssociationID,
   );
@@ -374,6 +379,7 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
     acceptedFiles.forEach((file) => {
       const reader = new FileReader();
       const originalPortrait = selectedAssociation.portrait;
+      const originalPortraitOriginal = selectedAssociation.portrait_original;
 
       reader.onabort = () => {};
       reader.onerror = () => console.error("file reading has failed");
@@ -384,7 +390,7 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
           const formData = new FormData();
           formData.append("file", file);
 
-          const { data } = await api.put<{ url: string }>(
+          const { data } = await api.put<{ url: string; original_url?: string }>(
             `/stories/${story.story_id}/associations/${selectedAssociation.association_id}/upload`,
             formData,
             {
@@ -396,9 +402,13 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
             },
           );
 
+          const bust = Date.now();
           const updatedAssociation = {
             ...selectedAssociation,
-            portrait: `${data.url}?date=${Date.now()}`, // bust cache
+            portrait: `${data.url}?date=${bust}`, // bust cache
+            portrait_original: data.original_url
+              ? `${data.original_url}?date=${bust}`
+              : "",
           };
 
           setSelectedAssociation(updatedAssociation);
@@ -407,6 +417,7 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
           const revertedAssociation = {
             ...selectedAssociation,
             portrait: originalPortrait,
+            portrait_original: originalPortraitOriginal,
           };
           setSelectedAssociation(revertedAssociation);
 
@@ -491,6 +502,7 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
               label=""
               type="search"
               variant="filled"
+              fullWidth
               slotProps={{
                 input: {
                   disableUnderline: true,
@@ -540,8 +552,36 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
               selectedAssociation ? selectedAssociation.association_name : ""
             }
             onComplete={processImage}
+            onPortraitClick={() => setIsLightboxOpen(true)}
             hideLabel={true}
           />
+          <div className={styles.portraitHint}>
+            <span>Drag and drop an image here, or</span>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<UploadFileIcon fontSize="small" />}
+              onClick={() => uploadInputRef.current?.click()}
+              disabled={!selectedAssociation}
+              className={styles.portraitUploadButton}
+            >
+              Upload
+            </Button>
+            <input
+              ref={uploadInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/jpg,image/gif"
+              hidden
+              onChange={(event) => {
+                const files = event.target.files;
+                if (files && files.length > 0) {
+                  processImage(Array.from(files));
+                }
+                // Clear so re-selecting the same file still fires onChange.
+                event.target.value = "";
+              }}
+            />
+          </div>
         </div>
         <div className={styles.associationDetails}>
           <div className={styles.detailBubble}>
@@ -664,6 +704,7 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
               label="Aliases (comma separated)"
               type="search"
               variant="filled"
+              fullWidth
               slotProps={{
                 input: {
                   disableUnderline: true,
@@ -721,6 +762,18 @@ export const AssociationPanel: FC<AssociationProps> = (props) => {
           </div>
         </div>
       </Box>
+      <PortraitLightbox
+        open={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        imageURL={
+          selectedAssociation?.portrait_original ||
+          selectedAssociation?.portrait ||
+          // TODO: lift defaultImageURL into state or a constant so it isn't read during render
+          // eslint-disable-next-line react-hooks/refs
+          defaultImageURL.current
+        }
+        alt={selectedAssociation?.association_name ?? ""}
+      />
     </Drawer>
   );
 };

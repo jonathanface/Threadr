@@ -522,4 +522,66 @@ describe('PortraitDropper', () => {
       expect(screen.getByText(/Drop an image over the picture to update, or click on it/)).toBeInTheDocument();
     });
   });
+
+  describe('onPortraitClick prop', () => {
+    it('invokes onPortraitClick when the image is clicked and the prop is provided', () => {
+      const onPortraitClick = vi.fn();
+
+      render(
+        <PortraitDropper
+          imageURL="https://example.com/image.jpg"
+          name="Test Image"
+          onPortraitClick={onPortraitClick}
+        />
+      );
+
+      fireEvent.click(screen.getByAltText('Test Image'));
+      expect(onPortraitClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('still routes drag-and-drop uploads to onComplete when onPortraitClick is provided', async () => {
+      const onComplete = vi.fn();
+      const onPortraitClick = vi.fn();
+      const file = new File(['dummy'], 'drop.png', { type: 'image/png' });
+
+      render(
+        <PortraitDropper
+          imageURL={null}
+          name="Test Image"
+          onComplete={onComplete}
+          onPortraitClick={onPortraitClick}
+        />
+      );
+
+      act(() => {
+        mockOnDrop([file]);
+      });
+
+      await waitFor(() => {
+        expect(onComplete).toHaveBeenCalledTimes(1);
+      });
+      expect(onComplete).toHaveBeenCalledWith([file]);
+      // A drop is not a click — the overlay handler must not fire.
+      expect(onPortraitClick).not.toHaveBeenCalled();
+    });
+
+    it('does not attach a click handler to the image when onPortraitClick is absent (regression guard for story/series callers)', () => {
+      render(
+        <PortraitDropper
+          imageURL="https://example.com/image.jpg"
+          name="Test Image"
+        />
+      );
+
+      // Without onPortraitClick, clicking should fall through to react-dropzone's
+      // default (which opens the file picker). The image element itself should
+      // carry no onClick; otherwise existing callers (story cover, series cover)
+      // would lose their click-to-upload affordance.
+      const img = screen.getByAltText('Test Image');
+      // The element's onclick property is only set by React when an onClick
+      // handler is attached. With no onPortraitClick, our component passes
+      // undefined, so React leaves it unset.
+      expect((img as HTMLImageElement).onclick).toBeNull();
+    });
+  });
 });

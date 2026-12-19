@@ -65,6 +65,7 @@ func (d *DAO) WriteAssociations(
 				shortDescription = item.ShortDescription[:maxShorDescriptionLength]
 			}
 			extendedDescription := item.Details.ExtendedDescription
+			imgFile = stripImageQueryString(imgFile)
 			associations[i].Portrait = imgFile
 			// Create a key for the item.
 			key := map[string]types.AttributeValue{
@@ -134,7 +135,7 @@ func (d *DAO) WriteAssociations(
 
 func (d *DAO) UpdateAssociationPortraitEntryInDB(
 	ctx context.Context,
-	email, storyOrSeriesID, associationID, url string,
+	email, storyOrSeriesID, associationID, url, originalURL string,
 ) (err error) {
 	key := map[string]types.AttributeValue{
 		attrAssociationID:   &types.AttributeValueMemberS{Value: associationID},
@@ -144,10 +145,11 @@ func (d *DAO) UpdateAssociationPortraitEntryInDB(
 	updateInput := &dynamodb.UpdateItemInput{
 		TableName:           aws.String("associations" + GetTableSuffix()),
 		Key:                 key,
-		UpdateExpression:    aws.String("set portrait=:p, last_updated=:t"),
+		UpdateExpression:    aws.String("set portrait=:p, portrait_original=:po, last_updated=:t"),
 		ConditionExpression: aws.String("author=:eml"),
 		ExpressionAttributeValues: map[string]types.AttributeValue{
-			":p":   &types.AttributeValueMemberS{Value: url},
+			":p":   &types.AttributeValueMemberS{Value: stripImageQueryString(url)},
+			":po":  &types.AttributeValueMemberS{Value: stripImageQueryString(originalURL)},
 			":eml": &types.AttributeValueMemberS{Value: email},
 			":t":   &types.AttributeValueMemberN{Value: now},
 		},

@@ -21,29 +21,53 @@ import (
 	"github.com/gorilla/mux"
 )
 
-// deleteS3Image deletes an image from S3 given its full URL
-// Returns nil if successful or if the URL is empty/default.
-func deleteS3Image(imageURL, bucket string) error {
+// s3DeleteKeyForURL returns the S3 object key that should be deleted for
+// imageURL against bucket, or ("", false) when the URL should be skipped.
+// Factored out so delete decisions can be unit-tested without any S3 I/O.
+//
+// Skips:
+//   - empty URL
+//   - URL contains "default" (filename-based default-image guard)
+//   - URL parse error
+//   - URL's host doesn't belong to bucket (protects shared read-only buckets
+//     like the default-portrait pool from accidental cross-bucket deletion)
+//   - URL has no path / empty resulting key
+//
+// Query strings and fragments are stripped via url.Parse → Path, so the
+// frontend's "?date=<ts>" cache-bust suffixes cannot produce orphaned S3
+// objects on replace.
+func s3DeleteKeyForURL(imageURL, bucket string) (string, bool) {
 	if imageURL == "" {
-		return nil
+		return "", false
 	}
-
-	// Don't delete default images
 	if strings.Contains(imageURL, "default") {
-		logger.Debug("Skipping deletion of default image", "url", imageURL)
+		return "", false
+	}
+	parsed, err := url.Parse(imageURL)
+	if err != nil {
+		return "", false
+	}
+	if !strings.HasPrefix(parsed.Host, bucket+".") {
+		return "", false
+	}
+	key := strings.TrimPrefix(parsed.Path, "/")
+	if key == "" {
+		return "", false
+	}
+	return key, true
+}
+
+// deleteS3Image deletes an image from S3 given its full URL. Returns nil if
+// successful or if the URL is skipped per s3DeleteKeyForURL's safety rules
+// (e.g. default-pool images or URLs pointing at a different bucket).
+func deleteS3Image(imageURL, bucket string) error {
+	key, ok := s3DeleteKeyForURL(imageURL, bucket)
+	if !ok {
+		logger.Debug("Skipping S3 image deletion",
+			"url", imageURL, "bucket", bucket)
 		return nil
 	}
 
-	// Extract the key (filename) from the URL
-	// URL format: https://bucket.s3.region.amazonaws.com/filename
-	parts := strings.Split(imageURL, "/")
-	if len(parts) < 4 { //nolint:mnd
-		logger.Warn("Invalid S3 URL format, skipping deletion", "url", imageURL)
-		return nil
-	}
-	key := parts[len(parts)-1]
-
-	// Load AWS config
 	awsCfg, err := config.LoadDefaultConfig(context.TODO(), func(opts *config.LoadOptions) error {
 		opts.Region = os.Getenv("AWS_REGION")
 		return nil
