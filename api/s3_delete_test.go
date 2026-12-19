@@ -30,12 +30,13 @@ func TestS3DeleteKeyForURL(t *testing.T) {
 			whyMatter: "the filename-based default guard must still fire",
 		},
 		{
-			name:      "default_pool_url_skipped_by_bucket_mismatch",
-			url:       "https://richdocterportraits.s3.amazonaws.com/3.jpg",
-			bucket:    customBucket,
-			wantKey:   "",
-			wantOK:    false,
-			whyMatter: "default-pool portraits (numbered, no 'default' in name) must be protected by the bucket-ownership check",
+			name:    "default_pool_url_skipped_by_bucket_mismatch",
+			url:     "https://richdocterportraits.s3.amazonaws.com/3.jpg",
+			bucket:  customBucket,
+			wantKey: "",
+			wantOK:  false,
+			whyMatter: "default-pool portraits (numbered, no 'default' in name) " +
+				"must be protected by the bucket-ownership check",
 		},
 		{
 			name:      "custom_bucket_url_returns_key",
@@ -46,12 +47,14 @@ func TestS3DeleteKeyForURL(t *testing.T) {
 			whyMatter: "normal uploaded portraits must be deletable on replace",
 		},
 		{
-			name:      "cache_bust_query_stripped_from_key",
-			url:       "https://richdocter-custom-portraits.s3.us-east-1.amazonaws.com/jface_story_assoc_character.jpg?date=1735692112345",
-			bucket:    customBucket,
-			wantKey:   "jface_story_assoc_character.jpg",
-			wantOK:    true,
-			whyMatter: "cache-busted URLs stored in DynamoDB must still produce the real S3 key on delete; otherwise old objects orphan",
+			name: "cache_bust_query_stripped_from_key",
+			url: "https://richdocter-custom-portraits.s3.us-east-1.amazonaws.com" +
+				"/jface_story_assoc_character.jpg?date=1735692112345",
+			bucket:  customBucket,
+			wantKey: "jface_story_assoc_character.jpg",
+			wantOK:  true,
+			whyMatter: "cache-busted URLs stored in DynamoDB must still produce the real S3 key " +
+				"on delete; otherwise old objects orphan",
 		},
 		{
 			name:      "fragment_stripped_from_key",

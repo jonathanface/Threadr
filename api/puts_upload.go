@@ -36,7 +36,7 @@ func associationPortraitFilenames(
 	return base + ext, base + "_original" + ext
 }
 
-//nolint:funlen // Multi-step portrait upload: validate, scale, S3 put, DAO update; sequential.
+//nolint:funlen,gocognit // Multi-step portrait upload: validate, scale, dual S3 put, DAO update; sequential.
 func UploadPortraitEndpoint(w http.ResponseWriter, r *http.Request) {
 	var (
 		email           string
@@ -221,7 +221,9 @@ func UploadPortraitEndpoint(w http.ResponseWriter, r *http.Request) {
 			"storyId", storyID,
 			"associationId", associationID)
 	} else {
-		portraitOriginalURL = "https://" + s3CustomPortraitBucket + ".s3." + os.Getenv("AWS_REGION") + ".amazonaws.com/" + originalFilename
+		portraitOriginalURL = "https://" + s3CustomPortraitBucket +
+			".s3." + os.Getenv("AWS_REGION") +
+			".amazonaws.com/" + originalFilename
 	}
 	if err = dao.UpdateAssociationPortraitEntryInDB(
 		r.Context(),

@@ -49,10 +49,10 @@ type AssociationDetails struct {
 }
 
 type Association struct {
-	ID               string             `json:"association_id"    dynamodbav:"association_id"`
-	Name             string             `json:"association_name"  dynamodbav:"association_name"`
-	Type             string             `json:"association_type"  dynamodbav:"association_type"`
-	Portrait         string             `json:"portrait"          dynamodbav:"portrait"`
+	ID       string `json:"association_id"    dynamodbav:"association_id"`
+	Name     string `json:"association_name"  dynamodbav:"association_name"`
+	Type     string `json:"association_type"  dynamodbav:"association_type"`
+	Portrait string `json:"portrait"          dynamodbav:"portrait"`
 	// PortraitOriginal is the URL of the unscaled source image. Empty on
 	// associations whose portrait was uploaded before originals were
 	// preserved; frontend callers should fall back to Portrait in that case.
@@ -195,8 +195,10 @@ type UserInfo struct {
 	// button (LoginPanel surfaces the "by continuing, you agree" copy).
 	TermsAcceptedAt int64  `json:"terms_accepted_at,omitempty" dynamodbav:"terms_accepted_at,omitempty"`
 	TermsVersion    string `json:"terms_version,omitempty"     dynamodbav:"terms_version,omitempty"`
-	NewUser         bool   `json:"showWelcome,omitempty"`     // Transient flag for brand new users (not stored in DB)
-	ReturningUser   bool   `json:"isReturningUser,omitempty"` // Transient flag for returning deleted users (not stored in DB)
+	// NewUser and ReturningUser are transient flags for new / returning-after-deletion
+	// users (not persisted to DynamoDB).
+	NewUser       bool `json:"showWelcome,omitempty"`
+	ReturningUser bool `json:"isReturningUser,omitempty"`
 }
 
 type EmailSignupRequest struct {
