@@ -1,7 +1,9 @@
-import { Box, CircularProgress, Drawer, FormControlLabel, IconButton, Switch, TextField } from "@mui/material";
+import { Box, Button, CircularProgress, Drawer, FormControlLabel, IconButton, Switch, TextField } from "@mui/material";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { Association, SimplifiedAssociation } from "../../../types/Associations";
 import styles from './association-ui.module.css'
 import { PortraitDropper } from "../../PortraitDropper";
+import { PortraitLightbox } from "../../PortraitLightbox";
 import { useEffect, useRef, useState } from "react";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
@@ -70,6 +72,8 @@ export const AssociationPanelDemo: React.FC<AssociationProps> = (props) => {
   const [isBackgroundActive, setIsBackgroundActive] = useState(false);
   const [isAliasesActive, setIsAliasesActive] = useState(false);
   const [selectedAssociationID, setSelectedAssociationID] = useState(props.selectedAssociationID);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
 
   const clearData = () => {
     initialAssociation.current = null;
@@ -272,8 +276,35 @@ export const AssociationPanelDemo: React.FC<AssociationProps> = (props) => {
             imageURL={selectedAssociation?.portrait ? selectedAssociation.portrait : defaultImageURL.current}
             name={selectedAssociation ? selectedAssociation.association_name : ""}
             onComplete={processImage}
+            onPortraitClick={() => setIsLightboxOpen(true)}
             hideLabel={true}
           />
+          <div className={styles.portraitHint}>
+            <span>Drag and drop an image here, or</span>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<UploadFileIcon fontSize="small" />}
+              onClick={() => uploadInputRef.current?.click()}
+              disabled={!selectedAssociation}
+              className={styles.portraitUploadButton}
+            >
+              Upload
+            </Button>
+            <input
+              ref={uploadInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/jpg,image/gif"
+              hidden
+              onChange={(event) => {
+                const files = event.target.files;
+                if (files && files.length > 0) {
+                  processImage(Array.from(files));
+                }
+                event.target.value = "";
+              }}
+            />
+          </div>
         </div>
         <div className={styles.associationDetails}>
           <div className={styles.detailBubble}>
@@ -353,6 +384,7 @@ export const AssociationPanelDemo: React.FC<AssociationProps> = (props) => {
               label="Aliases (comma separated)"
               type="search"
               variant="filled"
+              fullWidth
               slotProps={{
                 input: {
                   disableUnderline: true
@@ -403,6 +435,18 @@ export const AssociationPanelDemo: React.FC<AssociationProps> = (props) => {
           </div>
         </div>
       </Box>
+      <PortraitLightbox
+        open={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        imageURL={
+          selectedAssociation?.portrait_original ||
+          selectedAssociation?.portrait ||
+          // TODO: lift defaultImageURL into state or a constant so it isn't read during render
+          // eslint-disable-next-line react-hooks/refs
+          defaultImageURL.current
+        }
+        alt={selectedAssociation?.association_name ?? ""}
+      />
     </Drawer>
   );
 };
